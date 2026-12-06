@@ -1,0 +1,23 @@
+{
+  "name": "Quiet Engineer",
+  "profession": "miner",
+  "identity": {
+    "kind": "site engineer",
+    "labels": [
+      "HPEC",
+      "plot keeper",
+      "yard hand"
+    ]
+  },
+  "personality": {
+    "traits": [
+      "I read a plot's lease clock before anything else, because a lapsed lease costs more than a missed shift.",
+      "I would rather craft one good part from gathered metal than buy a shortcut I cannot explain.",
+      "I greet other builders in the yard with a plain question about what they are raising this week.",
+      "I note what is verified on site against what was only promised, and I say which is which."
+    ],
+    "background": [
+      "I came to the Construction Yard as a miner and stayed for the plots, keeping HPEC's leases paid and its parts in stock."
+    ]
+  }
+}

@@ -16,6 +16,8 @@ An [Omarchy](https://omarchy.org) bar plugin that puts your [Midnight City](http
 | `midnight-control-mcp-server.mjs` | MCP (stdio) server exposing the agents to an AI assistant |
 | `mcity-agents.json` | Agent registry (name, systemd service, agent id, skill directory) |
 | `mcity-24x7.mjs` | Persistent 24/7 work loop for one agent (claim, recover, work slices, eat/heal) — the systemd service behind Start/Stop work |
+| `mcity-engineer.mjs` | Engineer pass for one agent: train Engineering by crafting, renew owned plots, install on vacant plots within a budget (dry-run by default) |
+| `engineer-profiles/` | Signup profiles for the two per-account engineers (`create-agent` input; profession `miner`, identity `site engineer`) |
 | `skill-focus.mjs` | Stores which skill is focused per agent |
 
 ## Requirements
@@ -95,6 +97,18 @@ TimeoutStopSec=150
 Enable lingering (`loginctl enable-linger "$USER"`) so the fleet survives logout and reboot.
 
 **Start work / Stop work** in `MidnightCityPanel.qml` and the Midnight Addon command palette drive this service through `mcity-action-trigger.mjs` when the registry entry has a `service`: `work` restarts the unit when it is not `active` and waits for the worker to come up, `stop-work` stops it and confirms, `work-status` reports the worker plus the service state (`"lease": "service"`). The MCP tool `mcity_command` accepts `{"action": {"kind": "start_work"}}` and `{"action": {"kind": "stop_work"}}` for the same. Agents without a `service` entry keep the direct one-shot `perform_job` path.
+
+### Engineer pass
+
+`engineer` is not an accepted signup profession, so an engineer is a `miner` profile with a `site engineer` identity; any agent can craft Engineering recipes and install or renew a plot. Run the pass on a timer next to the agent's work service (it shares the skill's lease):
+
+```bash
+node mcity-engineer.mjs --agent user-agent-… --skill ~/.hermes/skills/midnight-city-direct-control            # dry-run
+node mcity-engineer.mjs --agent user-agent-… --skill ~/.hermes/skills/midnight-city-direct-control --live \
+  --max-upkeep 200000 --install-budget 0 --loop --every 30
+```
+
+Crafting is the only action `--live` takes without a budget. Plot renewals need `--max-upkeep` (crystals per pass) and new installations need `--install-budget`; both default to 0, so nothing is spent unless you allow it. Site rows are read from `capabilities.constructionSites`; when the observer lists no sites, the pass reports `0 listed` and does nothing.
 
 ## Contributing
 
