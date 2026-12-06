@@ -134,7 +134,11 @@ async function command(args) {
   if (!args || typeof args !== "object") throw new Error("arguments object required");
   const agent = findAgent(args.agentId);
   let argv;
-  if (args.action && typeof args.action === "object") {
+  // "Start work" / "Stop work" from the Midnight Addon drive the agent's 24/7
+  // work service through the trigger instead of a single perform_job action.
+  if (args.action?.kind === "start_work" || args.action?.kind === "stop_work") {
+    argv = [args.action.kind === "start_work" ? "work" : "stop-work"];
+  } else if (args.action && typeof args.action === "object") {
     if (typeof args.action.kind !== "string" || !args.action.kind.trim()) throw new Error("action.kind is required");
     argv = ["action", "--json", JSON.stringify({ ...args.action, agentId: agent.agentId })];
   } else if (typeof args.command === "string" && args.command.trim()) {

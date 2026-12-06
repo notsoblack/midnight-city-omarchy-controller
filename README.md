@@ -15,6 +15,7 @@ An [Omarchy](https://omarchy.org) bar plugin that puts your [Midnight City](http
 | `mcity-readonly-dashboard.mjs` | Read-only dashboard used by the panel |
 | `midnight-control-mcp-server.mjs` | MCP (stdio) server exposing the agents to an AI assistant |
 | `mcity-agents.json` | Agent registry (name, systemd service, agent id, skill directory) |
+| `mcity-24x7.mjs` | Persistent 24/7 work loop for one agent (claim, recover, work slices, eat/heal) — the systemd service behind Start/Stop work |
 | `skill-focus.mjs` | Stores which skill is focused per agent |
 
 ## Requirements
@@ -64,6 +65,36 @@ Your fleet is described in three places, all resolved from `$HOME` so they work 
 - The `agents` array in `mcity-control-center.mjs`.
 
 The shipped values are the author's own six-agent fleet and are meant to be replaced with yours. **Never put API tokens or lease files in this repository** — the skill keeps its lease locally and the controller only references its directory.
+
+## Persistent 24/7 work
+
+`mcity-24x7.mjs` is the work loop that keeps one agent working around the clock. It is the systemd-service form of a minimal claim → mine → heartbeat script, built on the skill's own scripts so the service, the panel and the Midnight Addon all share one lease instead of fighting over the agent:
+
+```
+claim session → clear stale work → work one slice (4h) → eat / heal → repeat
+```
+
+- **Claims with backoff.** A failed claim is retried (5 s → 60 s) instead of exiting; an empty lease file left by a crashed writer is removed first.
+- **Recovers orphaned sessions.** When a previous worker died with its control session, `mcity-work stop` refuses with "control session changed" and the dead lock blocks every restart (the classic crash loop). The supervisor stops server work with the current session and drops the dead worker's lock.
+- **Works in slices** with `mcity-work.mjs run 4h --keep-lease`: reclaim on lease loss, drift correction and the occupied backoff are inside the worker. Between slices it runs `eat-when-hungry` and `heal-when-hurt`.
+- **Graceful stop.** `systemctl --user stop <agent>` (SIGTERM) ends the current slice and exits 0.
+
+Run it from a systemd user unit (`~/.config/systemd/user/<agent>.service`, drop-in or `ExecStart`):
+
+```ini
+[Service]
+WorkingDirectory=~/.hermes/skills/midnight-city-direct-control
+Environment=MCITY_OBSERVER_URL=https://midnight.city/observer
+ExecStart=/usr/bin/node ~/.config/omarchy/plugins/hpec.midnight-city/mcity-24x7.mjs \
+  --agent user-agent-… --skill %d --name sonofanton
+Restart=always
+RestartSec=15
+TimeoutStopSec=150
+```
+
+Enable lingering (`loginctl enable-linger "$USER"`) so the fleet survives logout and reboot.
+
+**Start work / Stop work** in `MidnightCityPanel.qml` and the Midnight Addon command palette drive this service through `mcity-action-trigger.mjs` when the registry entry has a `service`: `work` restarts the unit when it is not `active` and waits for the worker to come up, `stop-work` stops it and confirms, `work-status` reports the worker plus the service state (`"lease": "service"`). The MCP tool `mcity_command` accepts `{"action": {"kind": "start_work"}}` and `{"action": {"kind": "stop_work"}}` for the same. Agents without a `service` entry keep the direct one-shot `perform_job` path.
 
 ## Contributing
 

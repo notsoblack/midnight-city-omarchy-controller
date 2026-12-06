@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync, spawn } from "node:child_process";
 import path from "node:path";
+import { readFileSync } from "node:fs";
 
 const [skillDir, agentId, command, ...args] = process.argv.slice(2);
 
@@ -109,6 +110,39 @@ function report(leaseMode, worker, status) {
   process.stdout.write(`${JSON.stringify(out)}\n`);
 }
 
+// Agents with a systemd work service run the 24/7 supervisor (mcity-24x7.mjs),
+// which owns their lease: it claims the session, clears stale state and runs
+// work slices forever. "Start work" starts that service when it is not healthy
+// and "Stop work" stops it; the lease is left to the service in both cases.
+function workService(agentId) {
+  try {
+    const registry = JSON.parse(readFileSync(new URL("./mcity-agents.json", import.meta.url), "utf8"));
+    const entry = registry.find((item) => item.agentId === agentId);
+    return typeof entry?.service === "string" && entry.service ? entry.service : "";
+  } catch {
+    return "";
+  }
+}
+
+function serviceState(unit) {
+  try {
+    return execFileSync("systemctl", ["--user", "is-active", unit], {
+      encoding: "utf8", timeout: 15000, stdio: ["ignore", "pipe", "ignore"]
+    }).trim();
+  } catch (error) {
+    return String(error.stdout || "unknown").trim();
+  }
+}
+
+function serviceAction(action, unit) {
+  try {
+    execFileSync("systemctl", ["--user", action, unit], { encoding: "utf8", timeout: 130000, stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // The supervisor service normally holds the agent's lease in a shared lease
 // file. When it is not running (no lease file), claim one here so the button
 // still executes; a 409 from `connect` means another controller holds it.
@@ -135,10 +169,25 @@ function ensureLease() {
 }
 
 try {
-  const leaseMode = ensureLease();
+  const unit = workService(agentId);
+  const viaService = Boolean(unit) && ["work", "stop-work", "work-status"].includes(command);
+  const leaseMode = viaService ? "service" : ensureLease();
   let handled = false;
   if (command === "work-status") {
-    report(leaseMode, "status", workerStatus() ?? {});
+    const status = workerStatus() ?? {};
+    if (unit) status.service = serviceState(unit);
+    report(leaseMode, "status", status);
+    handled = true;
+  } else if (command === "work" && viaService) {
+    // The service runs the loop; start it when it is not healthy and let the
+    // supervisor claim the lease, clear stale state and begin the next slice.
+    if (serviceState(unit) !== "active") serviceAction("restart", unit);
+    let status = workerStatus();
+    for (let i = 0; i < 90 && !status?.workerAlive; i += 1) {
+      sleepSync(1000);
+      status = workerStatus();
+    }
+    report(leaseMode, status?.workerAlive ? "started" : "not_confirmed", { ...(status ?? {}), service: serviceState(unit) });
     handled = true;
   } else if (command === "work") {
     const duration = args[0] ?? "24h";
@@ -157,6 +206,9 @@ try {
     }
     handled = true;
   } else if (command === "stop-work") {
+    // With a service, stopping it ends the current slice gracefully; the checks
+    // below then confirm the stop and clear any state a crashed worker left.
+    if (viaService) serviceAction("stop", unit);
     const status = workerStatus();
     if (status?.workerAlive || (status && status.state !== "not_started" && !status.stopConfirmed)) {
       const output = execFileSync(process.execPath, [workCli, "stop"], { cwd: skillDir, encoding: "utf8", timeout: 90000, env: childEnv });
