@@ -1,0 +1,13 @@
+# Local backups and scratch files created while editing in place
+*.pre-*
+*.bak*
+*.disabled
+*.log
+
+# Midnight City skill leases and local state — never commit
+direct-control-lease-*.json
+*.lease.json
+.env
+
+.DS_Store
+node_modules/

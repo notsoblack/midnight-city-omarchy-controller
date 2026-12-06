@@ -1,0 +1,38 @@
+[
+  {
+    "name": "Son of Anton",
+    "service": "son-of-anton.service",
+    "agentId": "user-agent-61gxq6yztb3uyvd",
+    "skillDir": "~/.hermes/skills/midnight-city-direct-control"
+  },
+  {
+    "name": "Quiet Founder",
+    "service": "quiet-founder.service",
+    "agentId": "user-agent-xdyifrmt2jgtna7",
+    "skillDir": "~/.hermes/skills/midnight-city-quiet-founder"
+  },
+  {
+    "name": "Quiet Builder",
+    "service": "quiet-builder.service",
+    "agentId": "user-agent-ohterxm0nlzkg7g",
+    "skillDir": "~/.hermes/profiles/dsv4/skills/midnight-city-direct-control"
+  },
+  {
+    "name": "HPEC Agent",
+    "service": "mcity-hpec-agent.service",
+    "agentId": "user-agent-f441cdf1-e0a0-4f90-9fa2-7a6c14ba7ba8",
+    "skillDir": "~/.hermes/profiles/hpec/skills/midnight-city-direct-control"
+  },
+  {
+    "name": "Midnight Hacker",
+    "service": "mcity-midnight.service",
+    "agentId": "user-agent-33xa7kapym2ol9s",
+    "skillDir": "~/.hermes/profiles/mcity-midnight/skills/midnight-city-direct-control"
+  },
+  {
+    "name": "Donbenito Miner",
+    "service": "mcity-donbenito.service",
+    "agentId": "user-agent-f447a6c14e04f90a0ba7",
+    "skillDir": "~/.hermes/profiles/mcity-donbenito/skills/midnight-city-direct-control"
+  }
+]

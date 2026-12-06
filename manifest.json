@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "hpec.midnight-city",
+  "name": "Midnight City",
+  "version": "0.1.0",
+  "author": "HPEC DAO",
+  "license": "MIT",
+  "description": "Midnight City agent controller: monitor and control your Midnight City agents from the Omarchy bar.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "activation": "on-demand",
+  "entryPoints": {
+    "barWidget": "MidnightCityPanel.qml"
+  },
+  "barWidget": {
+    "displayName": "Midnight City",
+    "description": "Monitor and control your Midnight City agents",
+    "category": "Tools",
+    "aliases": [
+      "midnight",
+      "mcity",
+      "midnight-city"
+    ],
+    "allowMultiple": false
+  }
+}
