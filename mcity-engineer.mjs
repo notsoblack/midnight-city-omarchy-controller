@@ -54,6 +54,16 @@ function createCli(skill, agent) {
   return { call };
 }
 
+// What the server actually did with an action: "submitted" alone only means the
+// request was sent, not that the action completed.
+function describeOutcome(outcome) {
+  if (outcome?._error) return `error ${JSON.stringify(outcome).slice(0, 160)}`;
+  if (outcome?.submitted !== true) return `rejected ${JSON.stringify(outcome).slice(0, 160)}`;
+  const result = outcome.outcome ?? null;
+  if (!result) return "submitted, no outcome";
+  return `submitted, ${result.status ?? "no status"}${result.confirmed === true ? " (confirmed)" : ""}${result.reason ? `: ${String(result.reason).slice(0, 140)}` : ""}`;
+}
+
 // One pass. Returns a short summary line for the log.
 function engineerPass({ agent, skill, live, upkeep, installs, maxBatches }, cli) {
   const spent = { upkeep: 0, installs: 0 };
@@ -70,8 +80,11 @@ function engineerPass({ agent, skill, live, upkeep, installs, maxBatches }, cli)
   for (const r of craftable) {
     const batches = Math.min(r.craftableBatches, maxBatches);
     if (!live) { log(`would craft ${r.recipeId} x${batches}`); continue; }
+    // Another controller (behavior loop or work supervisor) may hold this agent's
+    // direct-control lease; re-claim right before acting so the craft is not rejected.
+    cli.call(["connect", agent], 45000);
     const outcome = cli.call(["craft", r.recipeId, String(batches)], 90000);
-    log(`craft ${r.recipeId} x${batches} -> ${outcome.submitted === false || outcome._error ? JSON.stringify(outcome).slice(0, 160) : "submitted"}`);
+    log(`craft ${r.recipeId} x${batches} -> ${describeOutcome(outcome)}`);
   }
 
   // 2. Plots: renew owned ones that run out within 24h, install on vacant ones.

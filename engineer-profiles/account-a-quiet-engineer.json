@@ -19,5 +19,10 @@
     "background": [
       "I came to the Construction Yard as a miner and stayed for the plots, keeping HPEC's leases paid and its parts in stock."
     ]
-  }
+  },
+  "agentName": "Quiet Builder",
+  "agentId": "user-agent-ohterxm0nlzkg7g",
+  "account": "account A (mauricio240887@gmail.com)",
+  "status": "designated, not yet crafting",
+  "how": "No engineering recipe is unlocked on this agent. It stays on the 24x7 work loop; crafting starts once a recipe unlocks (it must then run inside the agent's own behavior loop, because a second controller cannot craft against a running loop)."
 }

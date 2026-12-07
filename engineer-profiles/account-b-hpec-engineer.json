@@ -19,5 +19,10 @@
     "background": [
       "I was raised on the HPEC mining crew and moved to the yard to turn its ore into building parts and standing leases."
     ]
-  }
+  },
+  "agentName": "$donbenito",
+  "agentId": "user-agent-f447a6c14e04f90a0ba7",
+  "account": "account B (Son of Anton account)",
+  "status": "active engineer",
+  "how": "craft-recipe refine_transit_actuator is part of the mcity-donbenito behavior loop (eat/heal -> craft -> gather ore), so the agent crafts whenever it has inputs. Verified: engineering xp 0 -> 144."
 }
